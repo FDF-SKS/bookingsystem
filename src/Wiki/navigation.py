@@ -4,6 +4,20 @@ from collections import defaultdict
 from .models import WikiPage
 
 
+def section_tag_title(page) -> str | None:
+    """Return the top-level section a page belongs to, used as a default tag.
+
+    Section pages themselves (directly below the root) and their descendants
+    share the section's title. The root page has no section tag.
+    """
+    if page.parent_id is None:
+        return None
+    node = page
+    while node.parent is not None and node.parent.parent is not None:
+        node = node.parent
+    return node.title
+
+
 def build_page_tree():
     """Return the wiki's page hierarchy as nested ``{'page', 'children'}`` nodes."""
     pages = list(WikiPage.objects.all().order_by('order', 'title'))

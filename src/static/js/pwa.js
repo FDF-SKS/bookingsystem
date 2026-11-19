@@ -81,6 +81,13 @@
         }
     }
 
+    function isSnapshotCache(name) {
+        return (
+            name.indexOf('sks-pages-') === 0 ||
+            name.indexOf('sks-offline-') === 0
+        );
+    }
+
     async function cachedStampFor(url) {
         if (!('caches' in window)) {
             return null;
@@ -88,7 +95,7 @@
         try {
             var names = await caches.keys();
             for (var i = 0; i < names.length; i += 1) {
-                if (names[i].indexOf('sks-pages-') !== 0) {
+                if (!isSnapshotCache(names[i])) {
                     continue;
                 }
                 var cache = await caches.open(names[i]);
@@ -114,7 +121,7 @@
         try {
             var names = await caches.keys();
             for (var i = 0; i < names.length; i += 1) {
-                if (names[i].indexOf('sks-pages-') !== 0) {
+                if (!isSnapshotCache(names[i])) {
                     continue;
                 }
                 var cache = await caches.open(names[i]);

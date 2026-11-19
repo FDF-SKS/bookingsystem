@@ -4,6 +4,11 @@ from . import views
 
 urlpatterns = [
     path('offline/', views.OfflineView.as_view(), name='notifications_offline'),
+    path(
+        'offline/manifest/',
+        views.offline_manifest,
+        name='notifications_offline_manifest',
+    ),
 
     # Settings
     path('settings/', views.NotificationSettingsView.as_view(), name='notifications_settings'),

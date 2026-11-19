@@ -622,12 +622,16 @@ def _nav_item(
     icon: str,
     list_name: str,
     create_name: str | None = None,
+    exact: bool = False,
 ) -> NavItem | None:
     url = _reverse(list_name)
     if not url:
         return None
     create_url = _reverse(create_name) if create_name else None
-    active = path == url if url == '/' else path.startswith(url)
+    if exact:
+        active = path == url
+    else:
+        active = path == url if url == '/' else path.startswith(url)
     return NavItem(label=label, icon=icon, url=url, create_url=create_url, active=active)
 
 
@@ -709,9 +713,14 @@ def build_sidebar(user, path: str) -> list[NavSection]:
             'Aktiviteter',
             [
                 _nav_item(
-                    user, path, 'Bookinger', 'bi-calendar-check',
+                    user, path, 'Mine bookinger', 'bi-calendar-check',
                     'AktivitetsTeam_AktivitetsTeamBooking_mine',
                     'AktivitetsTeam_AktivitetsTeamBooking_create',
+                ),
+                _nav_item(
+                    user, path, 'Alle bookinger', 'bi-calendar-range',
+                    'AktivitetsTeam_AktivitetsTeamBooking_list',
+                    exact=True,
                 ),
                 _nav_item(
                     user, path, 'Katalog', 'bi-universal-access',

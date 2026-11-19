@@ -1,6 +1,10 @@
+import shutil
+import tempfile
+
 from django.core.exceptions import ValidationError
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django_tiptap_editor.utils.sanitize_html import sanitize_html
 from django_tiptap_editor.widgets.tiptap_widget import TipTapWidget
@@ -8,7 +12,7 @@ from django_tiptap_editor.widgets.tiptap_widget import TipTapWidget
 from organization.models import Volunteer
 
 from .guides import PAGES, SLUGS, content_for, content_path
-from .models import WikiPage
+from .models import WikiAttachment, WikiPage, WikiTag
 from .search import plain_text
 
 
@@ -53,9 +57,22 @@ class WikiPageModelTests(TestCase):
         self.assertEqual(root.get_descendant_ids(), [child.pk, grandchild.pk])
         self.assertEqual(grandchild.breadcrumb, 'Rod / Barn / Barnebarn')
 
+    def test_tag_slugs_are_unique(self):
+        first = WikiTag.objects.create(name='Sådan')
+        second = WikiTag.objects.create(name='Saadan')
+
+        self.assertEqual(first.slug, 'saadan')
+        self.assertEqual(second.slug, 'saadan-2')
+
 
 class WikiViewTests(TestCase):
     def setUp(self):
+        self.media_root = tempfile.mkdtemp()
+        self.media_override = override_settings(MEDIA_ROOT=self.media_root)
+        self.media_override.enable()
+        self.addCleanup(self.media_override.disable)
+        self.addCleanup(shutil.rmtree, self.media_root, ignore_errors=True)
+
         self.user = Volunteer.objects.create_user(
             username='wiki-reader',
             email='reader@example.com',
@@ -80,6 +97,8 @@ class WikiViewTests(TestCase):
             parent=self.root,
             content='<p>Her står der noget om opvask og en blå svamp.</p>',
         )
+        self.tag = WikiTag.objects.create(name='Bookinger')
+        self.child.tags.add(self.tag)
 
     def test_home_requires_login(self):
         response = self.client.get(reverse('Wiki_WikiPage_list'))
@@ -92,12 +111,41 @@ class WikiViewTests(TestCase):
         self.assertContains(response, 'Rodside')
         self.assertContains(response, 'Introduktion til wikien.')
 
-    def test_home_lists_root_pages(self):
+    def test_home_lists_all_pages(self):
         self.client.force_login(self.user)
         response = self.client.get(reverse('Wiki_WikiPage_list'))
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'Hovedemner')
+        self.assertContains(response, 'Alle sider')
         self.assertContains(response, self.root.title)
+        self.assertContains(response, self.child.title)
+        self.assertContains(response, self.tag.name)
+
+    def test_home_filters_by_tag(self):
+        self.client.force_login(self.user)
+        response = self.client.get(
+            reverse('Wiki_WikiPage_list'), {'tag': self.tag.slug}
+        )
+
+        self.assertEqual(response.context['active_tag'], self.tag)
+        self.assertEqual(list(response.context['articles']), [self.child])
+        self.assertContains(response, 'is-active')
+
+        response = self.client.get(
+            reverse('Wiki_WikiPage_list'), {'tag': 'findes-ikke'}
+        )
+        self.assertIsNone(response.context['active_tag'])
+        self.assertEqual(len(response.context['articles']), 2)
+
+    def test_pages_have_a_single_search_field(self):
+        self.client.force_login(self.user)
+        urls = [
+            reverse('Wiki_WikiPage_list'),
+            self.root.get_absolute_url(),
+            reverse('Wiki_Search'),
+        ]
+        for url in urls:
+            response = self.client.get(url)
+            self.assertEqual(response.content.count(b'name="q"'), 1, url)
 
     def test_staff_can_open_delete_confirmation(self):
         self.client.force_login(self.staff)
@@ -189,6 +237,60 @@ class WikiViewTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertFalse(WikiPage.objects.filter(pk=self.child.pk).exists())
 
+    def test_staff_can_create_page_with_tags(self):
+        self.client.force_login(self.staff)
+        response = self.client.post(
+            reverse('Wiki_WikiPage_create'),
+            {
+                'title': 'Tagget side',
+                'parent': '',
+                'order': '0',
+                'tag_names': 'Bookinger, Sjak',
+                'content': '<p>Hej</p>',
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        page = WikiPage.objects.get(title='Tagget side')
+        self.assertEqual(
+            set(page.tags.values_list('name', flat=True)),
+            {'Bookinger', 'Sjak'},
+        )
+
+    def test_staff_can_upload_and_delete_attachment(self):
+        self.client.force_login(self.staff)
+        upload = SimpleUploadedFile(
+            'guide.pdf', b'%PDF-1.4 test', content_type='application/pdf'
+        )
+        response = self.client.post(
+            reverse('Wiki_Attachment_create', args=[self.child.slug]),
+            {'title': 'Praktisk guide', 'file': upload},
+        )
+        self.assertEqual(response.status_code, 302)
+
+        attachment = WikiAttachment.objects.get(page=self.child)
+        self.assertEqual(attachment.title, 'Praktisk guide')
+        self.assertEqual(attachment.uploaded_by, self.staff)
+
+        response = self.client.get(self.child.get_absolute_url())
+        self.assertContains(response, 'Praktisk guide')
+        self.assertContains(response, attachment.file.url)
+
+        response = self.client.post(
+            reverse('Wiki_Attachment_delete', args=[attachment.pk])
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(WikiAttachment.objects.filter(pk=attachment.pk).exists())
+
+    def test_non_staff_cannot_upload_attachment(self):
+        self.client.force_login(self.user)
+        upload = SimpleUploadedFile('note.txt', b'hemmeligt')
+        response = self.client.post(
+            reverse('Wiki_Attachment_create', args=[self.child.slug]),
+            {'file': upload},
+        )
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(WikiAttachment.objects.exists())
+
     def test_backlinks_are_listed(self):
         self.child.content = f'<p>Se <a href="{self.root.get_absolute_url()}">rodsiden</a>.</p>'
         self.child.save()
@@ -259,6 +361,25 @@ class SeedWikiGuidesCommandTests(TestCase):
             self.assertEqual(wiki_page.title, page['title'])
             expected_parent = WikiPage.objects.get(slug=page['parent']) if page['parent'] else None
             self.assertEqual(wiki_page.parent, expected_parent)
+
+    def test_pages_are_tagged_by_section(self):
+        call_command('seed_wiki_guides', verbosity=0)
+
+        root = WikiPage.objects.get(slug='guide-til-bookingsystemet')
+        self.assertFalse(root.tags.exists())
+
+        section = WikiPage.objects.get(slug='bookinger')
+        self.assertEqual(
+            list(section.tags.values_list('name', flat=True)), ['Bookinger']
+        )
+        child = WikiPage.objects.get(slug='bookinger-saadan')
+        self.assertEqual(
+            list(child.tags.values_list('name', flat=True)), ['Bookinger']
+        )
+        login = WikiPage.objects.get(slug='log-ind')
+        self.assertEqual(
+            list(login.tags.values_list('name', flat=True)), ['Kom godt i gang']
+        )
 
     def test_running_twice_does_not_duplicate_or_overwrite(self):
         call_command('seed_wiki_guides', verbosity=0)

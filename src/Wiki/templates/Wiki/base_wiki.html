@@ -7,12 +7,46 @@
 {% endblock %}
 
 {% block content %}
-<div class="row g-4 wiki-shell">
-    <aside class="col-lg-3">
+<div class="wiki-page">
+    <header class="wiki-topbar">
+        <a class="wiki-topbar__brand" href="{% url 'Wiki_WikiPage_list' %}">
+            <i class="bi bi-journal-text" aria-hidden="true"></i>
+            <span>Wiki</span>
+        </a>
+
+        <form class="wiki-search" action="{% url 'Wiki_Search' %}" method="get" role="search">
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <input type="search"
+                   name="q"
+                   value="{{ request.GET.q|default:'' }}"
+                   placeholder="Søg i wikien…"
+                   aria-label="Søg i wikien"
+                   autocomplete="off">
+        </form>
+
+        <div class="wiki-topbar__actions">
+            {% if user.is_staff %}
+                <a class="btn btn-sm btn-primary" href="{% url 'Wiki_WikiPage_create' %}">
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                    <span class="d-none d-sm-inline ms-1">Ny side</span>
+                </a>
+            {% endif %}
+            <button class="btn btn-sm btn-outline-secondary d-lg-none"
+                    type="button"
+                    data-bs-toggle="offcanvas"
+                    data-bs-target="#wikiNav"
+                    aria-controls="wikiNav"
+                    aria-label="Åbn sidemenu">
+                <i class="bi bi-list" aria-hidden="true"></i>
+            </button>
+        </div>
+    </header>
+
+    <div class="wiki-layout">
         {% wiki_sidebar current_page=page %}
-    </aside>
-    <div class="col-lg-9">
-        {% block wiki_content %}{% endblock %}
+        <main class="wiki-main">
+            {% block wiki_content %}{% endblock %}
+        </main>
     </div>
 </div>
 {% endblock %}

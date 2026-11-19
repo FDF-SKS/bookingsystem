@@ -48,6 +48,12 @@ PAGES = [
         'parent': 'kom-godt-i-gang',
         'order': 30,
     },
+    {
+        'slug': 'installer-appen',
+        'title': 'Installer appen på telefonen',
+        'parent': 'kom-godt-i-gang',
+        'order': 40,
+    },
     # --- Tjanser -----------------------------------------------------------
     {
         'slug': 'tjanser',

@@ -16,7 +16,6 @@ def wiki_sidebar(context, current_page=None):
         'nodes': build_page_tree(),
         'active_ids': active_ids,
         'current_page': current_page,
-        'request': context.get('request'),
     }
 
 

@@ -2,8 +2,6 @@
 {% load static %}
 
 {% block content %}
-
-
 <div class="container py-4">
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb">
@@ -12,119 +10,161 @@
         </ol>
     </nav>
 
-    <div class="d-flex justify-content-between align-items-center mb-3 mt-1">
+    <div class="d-flex justify-content-between align-items-center mb-4 mt-2 flex-wrap gap-3">
         <div>
-            <h1 class="display-5">Frivillige</h1>
+            <h1 class="h2 mb-1 text-primary">Frivillige</h1>
             <p class="text-muted mb-0">Kontaktliste over alle tilknyttede personer.</p>
         </div>
     </div>
 
-    <div class="card shadow-sm border-0">
-        <div class="card-body p-0">
-            <div class="table-responsive">
-                <table class="table table-hover table-themed align-middle mb-0" id="volunteerTable">
-                    <thead class="text-muted">
-                        <tr>
-                            <th scope="col" class="ps-3">Navn</th>
-                            <th scope="col">Gruppe / Team</th>
-                            <th scope="col">Telefon</th>
-                            <th scope="col" class="d-none d-lg-table-cell">Email</th>
-                            <th scope="col" class="text-end pe-3">Profil</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for volunteer in volunteer_list %}
-                        <tr class="clickable-row" data-href="{% url 'organization_Volunteer_detail' volunteer.id %}">
-                            <td class="ps-3">
-                                <div class="d-flex align-items-center">
-                                    {% if volunteer.image_thumbnail %}
-                                        <img src="{{ volunteer.image_thumbnail.url }}" alt="{{ volunteer.first_name }} {{ volunteer.last_name }}" class="rounded-circle me-3 shadow-sm" style="width: 40px; height: 40px; object-fit: cover;" loading="lazy">
-                                    {% elif volunteer.image %}
-                                        <img src="{{ volunteer.image.url }}" alt="{{ volunteer.first_name }} {{ volunteer.last_name }}" class="rounded-circle me-3 shadow-sm" style="width: 40px; height: 40px; object-fit: cover;" loading="lazy">
-                                    {% else %}
-                                        <div class="avatar-sm me-3 bg-secondary-subtle text-secondary rounded-circle d-flex align-items-center justify-content-center fw-bold" style="width: 40px; height: 40px; font-size: 0.8rem;">
-                                            {{ volunteer.first_name|slice:":1" }}{{ volunteer.last_name|slice:":1" }}
-                                        </div>
-                                    {% endif %}
-                                    <div>
-                                        <span class="fw-bold">
-                                            {{ volunteer.first_name }} {{ volunteer.last_name }}
-                                        </span>
-                                    </div>
-                                </div>
-                            </td>
-                            <td>
-                                {% for membership in volunteer.teammembership_set.all %}
-                                    <span class="badge bg-light text-dark border">{{ membership.team.name }}</span>
-                                {% empty %}
-                                    <span class="text-muted small fst-italic">Ingen gruppe</span>
-                                {% endfor %}
-                            </td>
-                            <td>
-                                <i class="bi bi-telephone text-primary me-1"></i>
-                                <span class="text-nowrap text-muted">
-                                 {{ volunteer.phone }}
-                                </span>
-                            </td>
-                            <td class="d-none d-lg-table-cell">
-                                <i class="bi bi-envelope text-primary me-1"></i>
-                                <span class="text-muted small">
-                                {{ volunteer.email }}
-                                </span>
-                            </td>
-                            <td class="text-end pe-3">
-                                <i class="bi bi-chevron-right text-muted"></i>
-                            </td>
-                        </tr>
+    <div class="input-group mb-2">
+        <span class="input-group-text bg-transparent" aria-hidden="true">
+            <i class="bi bi-search"></i>
+        </span>
+        <input type="search"
+               id="volunteer-search"
+               class="form-control"
+               placeholder="Søg efter navn eller team…"
+               aria-label="Søg efter navn eller team"
+               autocomplete="off">
+    </div>
+    <p class="text-muted small mb-3" id="volunteer-count" aria-live="polite">
+        {{ volunteer_list|length }} frivillige
+    </p>
+
+    <div class="list-group shadow-sm border-0 rounded-3 overflow-hidden" id="volunteer-list">
+        {% for volunteer in volunteer_list %}
+            <div class="list-group-item list-group-item-action border-0 volunteer-row py-2 position-relative"
+                 data-search="{{ volunteer.first_name }} {{ volunteer.last_name }} {{ volunteer.phone }} {{ volunteer.email }}{% for membership in volunteer.teammembership_set.all %} {{ membership.team.name }}{% endfor %}">
+                <div class="volunteer-row__inner">
+                    {% if volunteer.image_thumbnail %}
+                        <img src="{{ volunteer.image_thumbnail.url }}"
+                             alt=""
+                             class="volunteer-avatar"
+                             loading="lazy">
+                    {% elif volunteer.image %}
+                        <img src="{{ volunteer.image.url }}"
+                             alt=""
+                             class="volunteer-avatar"
+                             loading="lazy">
+                    {% else %}
+                        <span class="volunteer-avatar volunteer-avatar--initials" aria-hidden="true">
+                            {{ volunteer.first_name|slice:":1" }}{{ volunteer.last_name|slice:":1" }}
+                        </span>
+                    {% endif %}
+
+                    <a class="volunteer-row__name stretched-link"
+                       href="{% url 'organization_Volunteer_detail' volunteer.id %}">
+                        {{ volunteer.first_name }} {{ volunteer.last_name }}
+                    </a>
+                    <span class="volunteer-row__teams">
+                        {% for membership in volunteer.teammembership_set.all %}
+                            <span class="badge bg-light text-dark border">{{ membership.team.name }}</span>
+                        {% empty %}
+                            <span class="text-muted small fst-italic">Ingen gruppe</span>
                         {% endfor %}
-                    </tbody>
-                </table>
+                    </span>
+                    <span class="volunteer-row__contact d-none d-md-flex">
+                        {% if volunteer.phone %}
+                            <a class="volunteer-row__link text-nowrap"
+                               href="tel:{{ volunteer.phone|cut:' ' }}">
+                                <i class="bi bi-telephone me-1" aria-hidden="true"></i>{{ volunteer.phone }}
+                            </a>
+                        {% endif %}
+                        {% if volunteer.email %}
+                            <a class="volunteer-row__link text-break"
+                               href="mailto:{{ volunteer.email }}">
+                                <i class="bi bi-envelope me-1" aria-hidden="true"></i>{{ volunteer.email }}
+                            </a>
+                        {% endif %}
+                        {% if not volunteer.phone and not volunteer.email %}
+                            <span class="text-muted" aria-hidden="true">—</span>
+                        {% endif %}
+                    </span>
+                    <span class="volunteer-row__actions">
+                        {% if volunteer.phone %}
+                            <a class="btn btn-sm btn-outline-primary volunteer-call d-md-none"
+                               href="tel:{{ volunteer.phone|cut:' ' }}"
+                               aria-label="Ring til {{ volunteer.first_name }} {{ volunteer.last_name }}">
+                                <i class="bi bi-telephone" aria-hidden="true"></i>
+                                <span class="ms-1">{{ volunteer.phone }}</span>
+                            </a>
+                        {% endif %}
+                        {% if config.APP_ENABLE_LEGEAFTALER and volunteer.pk != user.pk %}
+                            <a class="btn btn-sm btn-outline-primary volunteer-appointment d-none d-md-inline-flex"
+                               href="{% url 'organization_VolunteerAppointment_create' %}?recipient=person:{{ volunteer.pk }}">
+                                <i class="bi bi-balloon-heart" aria-hidden="true"></i>
+                                <span class="ms-1">Lav legeaftale</span>
+                            </a>
+                        {% endif %}
+                    </span>
+                    <i class="bi bi-chevron-right volunteer-row__chevron" aria-hidden="true"></i>
+                </div>
             </div>
-        </div>
+        {% empty %}
+            <div class="list-group-item text-center py-5">
+                <p class="text-muted mb-0">Der er endnu ingen frivillige.</p>
+            </div>
+        {% endfor %}
+    </div>
+
+    <div id="volunteer-empty" class="alert alert-light border text-center mt-3 d-none" role="status">
+        Ingen frivillige matcher søgningen.
     </div>
 </div>
 
-<style>
-    .card { border-radius: 15px; overflow: hidden; }
-    .clickable-row {
-        cursor: pointer;
-        transition: background-color 0.15s ease-in-out;
-    }
-    .clickable-row:hover {
-        background-color: rgba(13, 110, 253, 0.04) !important;
-    }
-</style>
-
-<link href="{% static 'vendor/simple-datatables/style.css' %}" rel="stylesheet" type="text/css">
-<script src="{% static 'vendor/simple-datatables/simple-datatables.js' %}" type="text/javascript"></script>
-
 <script nonce="{{ csp_nonce }}">
-    document.addEventListener("DOMContentLoaded", function() {
-        const dataTable = new simpleDatatables.DataTable("#volunteerTable", {
-            searchable: true,
-            paging: false,    // No paging: shows all rows sent by Django
-            fixedHeight: false,
-            labels: {
-                placeholder: "Søg i frivillige…",
-                searchLabel: "",
-                noRows: "Ingen frivillige fundet",
-                info: "Viser {rows} frivillige", // Shows total count of filtered rows
-            }
+    document.addEventListener('DOMContentLoaded', function () {
+        const search = document.getElementById('volunteer-search');
+        if (!search) {
+            return;
+        }
+
+        const rows = Array.from(document.querySelectorAll('.volunteer-row'));
+        const empty = document.getElementById('volunteer-empty');
+        const count = document.getElementById('volunteer-count');
+        const total = rows.length;
+
+        function normalize(value) {
+            return (value || '')
+                .toLowerCase()
+                .replace(/æ/g, 'ae')
+                .replace(/ø/g, 'o')
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '');
+        }
+
+        const haystacks = rows.map(function (row) {
+            return normalize(row.dataset.search);
         });
 
-        // Event Delegation for row clicks
-        const tableBody = document.querySelector("#volunteerTable tbody");
-        if (tableBody) {
-            tableBody.addEventListener("click", function(e) {
-                const row = e.target.closest(".clickable-row");
-                // Check if the click was on a link or button inside the row 
-                // to prevent double-navigation/conflicts
-                if (row && row.dataset.href && !e.target.closest('a, button')) {
-                    window.location.href = row.dataset.href;
+        function applyFilter() {
+            const terms = normalize(search.value).split(/\s+/).filter(Boolean);
+            let visible = 0;
+
+            rows.forEach(function (row, index) {
+                const matches = terms.every(function (term) {
+                    return haystacks[index].includes(term);
+                });
+                row.classList.toggle('d-none', !matches);
+                if (matches) {
+                    visible += 1;
                 }
             });
+
+            const showEmpty = visible === 0 && terms.length > 0;
+            if (empty) {
+                empty.classList.toggle('d-none', !showEmpty);
+            }
+            if (count) {
+                count.textContent = terms.length
+                    ? 'Viser ' + visible + ' af ' + total + ' frivillige'
+                    : total + ' frivillige';
+            }
         }
+
+        search.addEventListener('input', applyFilter);
+        applyFilter();
     });
 </script>
 {% endblock %}
-

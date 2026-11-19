@@ -767,8 +767,9 @@ class VolunteerListView(LoginRequiredMixin, generic.ListView):
         ).prefetch_related(
             'teammembership_set__team'
         ).only(
-            'first_name', 'last_name', 'phone', 'email', 'id', 'is_active'
-        ).order_by('first_name')
+            'first_name', 'last_name', 'phone', 'email', 'id', 'is_active',
+            'image', 'image_thumbnail',
+        ).order_by('first_name', 'last_name')
 
 
 class VolunteerCreateView(StaffRequiredMixin, LoginRequiredMixin, generic.CreateView):
@@ -912,6 +913,13 @@ class VolunteerAppointmentCreateView(LoginRequiredMixin, generic.CreateView):
     model = models.VolunteerAppointment
     form_class = forms.AppointmentForm
     success_url = reverse_lazy("organization_VolunteerAppointment_list")
+
+    def get_initial(self):
+        initial = super().get_initial()
+        recipient = self.request.GET.get('recipient', '').strip()
+        if recipient.startswith(('person:', 'team:')):
+            initial['recipient'] = recipient
+        return initial
 
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()

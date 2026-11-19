@@ -441,6 +441,17 @@ class DashboardFeedTests(TestCase):
         )
         self.assertIsNone(catalogue.create_url)
 
+        # The full timeline view is a separate destination from the user's own
+        # bookings list.
+        aktiviteter = {item.label: item for item in sections["Aktiviteter"].items}
+        self.assertIn("Alle bookinger", aktiviteter)
+        self.assertIsNone(aktiviteter["Alle bookinger"].create_url)
+        self.assertEqual(
+            aktiviteter["Alle bookinger"].url,
+            reverse("AktivitetsTeam_AktivitetsTeamBooking_list"),
+        )
+        self.assertIn("Mine bookinger", aktiviteter)
+
         # Telephone book and Wiki live in the overview section; single-entry
         # groups (Organisation) are flattened into a direct link.
         labels = {item.label for item in sections["Overblik"].items}
@@ -470,6 +481,25 @@ class DashboardFeedTests(TestCase):
         }
         self.assertNotIn("Notifikationer", all_labels)
         self.assertNotIn("Administrator", all_labels)
+
+    def test_timeline_link_is_active_only_on_the_timeline(self):
+        timeline = reverse("AktivitetsTeam_AktivitetsTeamBooking_list")
+        mine = reverse("AktivitetsTeam_AktivitetsTeamBooking_mine")
+
+        sections = {
+            section.title: section
+            for section in build_sidebar(self.user, timeline)
+        }
+        items = {item.label: item for item in sections["Aktiviteter"].items}
+        self.assertTrue(items["Alle bookinger"].active)
+        self.assertFalse(items["Mine bookinger"].active)
+
+        sections = {
+            section.title: section for section in build_sidebar(self.user, mine)
+        }
+        items = {item.label: item for item in sections["Aktiviteter"].items}
+        self.assertFalse(items["Alle bookinger"].active)
+        self.assertTrue(items["Mine bookinger"].active)
 
     def test_sidebar_marks_current_page(self):
         sections = build_sidebar(self.user, reverse("index"))

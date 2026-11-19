@@ -177,6 +177,8 @@ python manage.py seed_wiki_guides
 ```
 Kommandoen er idempotent: findes en side allerede, røres den ikke. Brug `--update` for at overskrive titel, indhold og placering med det, der står i filerne, og `--dry-run` for at se ændringerne først. Billederne ligger i `src/static/wiki/guides/` og bliver en del af `collectstatic`.
 
+Ved deploy til produktion kører `scripts/server/booking-deploy` kommandoen med `--update`, så guiderne altid følger koden. Sider, der oprettes i wiki-editoren og ikke indgår i guidelisten, bliver ikke rørt.
+
 Retter man en side direkte i wiki-editoren, skal man også rette HTML-filen – ellers bliver ændringen overskrevet næste gang, nogen kører `--update`.
 
 
@@ -310,9 +312,12 @@ CI får **ingen shell** på serveren. `.github/workflows/hetzner.yml` logger ind
 2. `docker compose up -d` – genstarter containere
 3. `python manage.py migrate --noinput` – opdaterer databaseskemaet
 4. `python manage.py collectstatic --noinput` – indsamler statiske filer (essentielt for **Unfold** admin-temaet)
-5. `docker image prune -f` – rydder op i gamle images
+5. `python manage.py seed_wiki_guides --update` – opdaterer wiki-guiderne fra `src/Wiki/guides`
+6. `docker image prune -f` – rydder op i gamle images
 
 Scriptet ligger fast på serveren (root-ejet, `0755`), så en ændring i workflowet kan ikke ændre *hvad* der køres med root-rettigheder – kun *hvornår* det udløses. Loggen vises i Actions-runnet og i `journalctl -u booking-deploy`.
+
+> ⚠️ Retter du `scripts/server/booking-deploy`, skal filen kopieres til serveren igen (se engangsopsætningen nedenfor), før ændringen virker.
 
 #### Engangsopsætning på serveren
 ```bash

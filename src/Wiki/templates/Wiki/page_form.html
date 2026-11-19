@@ -24,7 +24,11 @@
             <div class="row g-3">
                 <div class="col-md-8">{% bootstrap_field form.title %}</div>
                 <div class="col-md-4">{% bootstrap_field form.order %}</div>
-                <div class="col-12">{% bootstrap_field form.parent %}</div>
+                <div class="col-md-7">{% bootstrap_field form.parent %}</div>
+                <div class="col-md-5">{% bootstrap_field form.tag_names %}</div>
+                <datalist id="wiki-tag-options">
+                    {% for tag in all_tags %}<option value="{{ tag }}"></option>{% endfor %}
+                </datalist>
 
                 <div class="col-12">
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">

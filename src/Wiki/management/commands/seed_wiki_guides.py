@@ -2,7 +2,8 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from Wiki.guides import PAGES, content_for
-from Wiki.models import WikiPage
+from Wiki.models import WikiPage, WikiTag
+from Wiki.navigation import section_tag_title
 
 
 class Command(BaseCommand):
@@ -51,6 +52,7 @@ class Command(BaseCommand):
                             order=entry['order'],
                             content=content,
                         )
+                        self._sync_tags(page)
                     else:
                         page = WikiPage(
                             slug=entry['slug'],
@@ -71,6 +73,7 @@ class Command(BaseCommand):
                             for field, value in changes.items():
                                 setattr(page, field, value)
                             page.save()
+                            self._sync_tags(page)
                     else:
                         skipped += 1
                         if verbosity:
@@ -111,6 +114,16 @@ class Command(BaseCommand):
             raise CommandError(
                 f"Mangler indholdsfil for '{entry['slug']}': {exc}"
             ) from exc
+
+    def _sync_tags(self, page):
+        """Add the automatic section tag without dropping custom tags."""
+        title = section_tag_title(page)
+        if not title:
+            return
+        tag = WikiTag.objects.filter(name__iexact=title).first()
+        if tag is None:
+            tag = WikiTag.objects.create(name=title)
+        page.tags.add(tag)
 
     def _changes(self, entry, page, parent, content):
         changes = {}

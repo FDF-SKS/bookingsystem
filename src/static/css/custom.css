@@ -453,6 +453,136 @@ a:hover {
 .form-row-50 { height: 50px; }
 .avatar-50 { width: 50px; height: 50px; object-fit: cover; }
 
+/* Contact book rows */
+.volunteer-avatar {
+    width: 40px;
+    height: 40px;
+    flex: 0 0 auto;
+    grid-area: avatar;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.volunteer-avatar--initials {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bs-secondary-bg);
+    color: var(--bs-secondary-color);
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+.volunteer-row {
+    border-bottom: 1px solid var(--bs-border-color) !important;
+}
+
+.volunteer-row:last-child {
+    border-bottom: 0 !important;
+}
+
+.volunteer-row__inner {
+    display: grid;
+    align-items: center;
+    gap: 0.75rem;
+    grid-template-areas: "avatar name teams contact actions chevron";
+    grid-template-columns:
+        40px
+        minmax(0, 1.6fr)
+        minmax(0, 1fr)
+        minmax(0, 1.3fr)
+        10rem
+        1rem;
+}
+
+.volunteer-row__name {
+    grid-area: name;
+    min-width: 0;
+    color: var(--bs-body-color);
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.volunteer-row__name:hover,
+.volunteer-row__name:focus-visible {
+    color: var(--bs-primary);
+}
+
+.volunteer-call,
+.volunteer-appointment,
+.volunteer-row__link {
+    position: relative;
+    z-index: 2;
+}
+
+.volunteer-call,
+.volunteer-appointment {
+    text-decoration: none;
+}
+
+.volunteer-row__link {
+    color: inherit;
+    text-decoration: none;
+}
+
+.volunteer-row__link:hover {
+    color: var(--bs-primary);
+    text-decoration: underline;
+}
+
+.volunteer-row__teams {
+    display: flex;
+    flex-wrap: wrap;
+    grid-area: teams;
+    gap: 0.25rem;
+}
+
+.volunteer-row__contact {
+    display: flex;
+    flex-wrap: wrap;
+    grid-area: contact;
+    gap: 0.2rem 0.8rem;
+    color: var(--bs-secondary-color);
+    font-size: 0.8rem;
+}
+
+.volunteer-row__actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    grid-area: actions;
+    gap: 0.5rem;
+}
+
+.volunteer-row__chevron {
+    grid-area: chevron;
+    color: var(--bs-secondary-color);
+    font-size: 0.72rem;
+}
+
+@media (min-width: 768px) {
+    .volunteer-row__name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .volunteer-row__inner {
+        grid-template-areas:
+            "avatar name actions chevron"
+            "avatar teams actions chevron"
+            "avatar contact actions chevron";
+        grid-template-columns: 40px minmax(0, 1fr) auto 1rem;
+        gap: 0.15rem 0.75rem;
+    }
+
+    .volunteer-row__contact {
+        font-size: 0.75rem;
+    }
+}
+
 /* Pickup date small helpers used in order lists */
 .pickup-date { min-width: 65px; }
 .pickup-day { line-height: 1; font-size: 1.25rem; }
@@ -579,6 +709,12 @@ a:hover {
 /* Small circular buttons */
 .btn-circle { width: 38px; height: 38px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 50% !important; transition: all 0.2s ease; }
 .btn-circle:hover { transform: translateY(-1px); }
+
+/* ``.btn-light`` keeps a light background in dark mode, where the theme's
+   muted/secondary colour turns pale and the icon disappears. Force a dark,
+   readable ink for these light buttons. */
+.btn-light.text-muted { color: #495057 !important; }
+.btn-light.text-muted:hover { color: #212529 !important; }
 
 /* Status badge */
 .status-badge { padding: 0.5rem 1rem; border-radius: 50px; font-weight: 600; font-size: 0.9rem; }

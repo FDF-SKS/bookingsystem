@@ -1,6 +1,14 @@
 (function () {
     'use strict';
 
+    document.querySelectorAll('form[data-confirm]').forEach(function (form) {
+        form.addEventListener('submit', function (event) {
+            if (!window.confirm(form.dataset.confirm)) {
+                event.preventDefault();
+            }
+        });
+    });
+
     var modal = document.getElementById('wikiReferenceModal');
     var searchInput = document.getElementById('wiki-reference-search');
     var results = document.getElementById('wiki-reference-results');

@@ -19,6 +19,7 @@ from django.views.generic import TemplateView
 from . import calendar as calendar_feeds
 from .forms import NotificationPreferenceForm
 from .models import CalendarFeedToken, PushSubscription
+from .offline import build_offline_manifest
 from .push import push_is_configured
 from .services import get_preference, send_test_notification
 
@@ -101,6 +102,16 @@ class OfflineView(TemplateView):
     """Fallback page shown by the service worker when the network is gone."""
 
     template_name = 'notifications/offline.html'
+
+
+@login_required
+@require_GET
+def offline_manifest(request):
+    """List the pages this user's service worker should cache for offline use."""
+    urls = build_offline_manifest(request.user)
+    response = JsonResponse({'urls': urls, 'count': len(urls)})
+    response['Cache-Control'] = 'no-store'
+    return response
 
 
 # ---------------------------------------------------------------------------

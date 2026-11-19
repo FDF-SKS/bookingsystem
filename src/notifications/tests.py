@@ -284,6 +284,74 @@ class PushApiTests(NotificationTestBase):
         self.assertEqual(response['Service-Worker-Allowed'], '/')
         self.assertIn(b'X-Cached-At', response.content)
 
+    def test_service_worker_prefetches_the_contact_book(self):
+        response = self.client.get(reverse('pwa_service_worker'))
+
+        self.assertContains(response, 'prefetchOfflinePages')
+        self.assertContains(response, reverse('organization_Volunteer_list'))
+        self.assertContains(response, reverse('notifications_offline_manifest'))
+        self.assertContains(response, 'sks-offline-')
+
+
+class OfflineManifestTests(NotificationTestBase):
+    def setUp(self):
+        super().setUp()
+        from Wiki.models import WikiPage
+
+        self.page = WikiPage.objects.create(title='Guide', content='<p>Hej</p>')
+        self.item = SjakItem.objects.create(name='Telt')
+        self.booking = SjakBooking.objects.create(
+            team=self.team,
+            item=self.item,
+            team_contact=self.alice,
+            event=self.event,
+            quantity=1,
+            start_date=self.day,
+            start_time=time(9, 0),
+            end_date=self.day,
+            end_time=time(10, 0),
+            status='Approved',
+        )
+        self.other_booking = SjakBooking.objects.create(
+            team=self.other_team,
+            item=self.item,
+            team_contact=self.bob,
+            event=self.event,
+            quantity=1,
+            start_date=self.day,
+            start_time=time(9, 0),
+            end_date=self.day,
+            end_time=time(10, 0),
+            status='Approved',
+        )
+        self.client.force_login(self.alice)
+
+    def test_manifest_lists_the_users_pages(self):
+        response = self.client.get(reverse('notifications_offline_manifest'))
+
+        self.assertEqual(response.status_code, 200)
+        urls = response.json()['urls']
+        self.assertIn(reverse('index'), urls)
+        self.assertIn(reverse('Wiki_WikiPage_list'), urls)
+        self.assertIn(self.page.get_absolute_url(), urls)
+        self.assertIn(reverse('Sjak_SjakBooking_list'), urls)
+        self.assertIn(self.booking.get_absolute_url(), urls)
+        self.assertNotIn(self.other_booking.get_absolute_url(), urls)
+        self.assertIn(reverse('Sjak_SjakItem_list'), urls)
+        self.assertIn(self.item.get_absolute_url(), urls)
+        self.assertIn(reverse('organization_Program_event_list'), urls)
+        self.assertIn(
+            reverse('organization_Event_program', args=[self.event.pk]), urls
+        )
+        self.assertIn(reverse('organization_Volunteer_list'), urls)
+
+    def test_manifest_requires_login(self):
+        self.client.logout()
+
+        response = self.client.get(reverse('notifications_offline_manifest'))
+
+        self.assertEqual(response.status_code, 302)
+
 
 class NotificationPreferenceTests(NotificationTestBase):
     def test_settings_page_creates_defaults(self):

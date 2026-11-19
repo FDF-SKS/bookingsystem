@@ -5,7 +5,8 @@
                 <summary class="wiki-nav-summary">
                     <i class="bi bi-chevron-right wiki-nav-chevron" aria-hidden="true"></i>
                     <a class="wiki-nav-link{% if current_page and node.page.pk == current_page.pk %} active{% endif %}"
-                       href="{{ node.page.get_absolute_url }}">{{ node.page.title }}</a>
+                       href="{{ node.page.get_absolute_url }}"
+                       {% if current_page and node.page.pk == current_page.pk %}aria-current="page"{% endif %}>{{ node.page.title }}</a>
                 </summary>
                 <ul class="wiki-nav-list">
                     {% include 'Wiki/_page_tree.html' with nodes=node.children %}
@@ -13,7 +14,8 @@
             </details>
         {% else %}
             <a class="wiki-nav-link{% if current_page and node.page.pk == current_page.pk %} active{% endif %}"
-               href="{{ node.page.get_absolute_url }}">
+               href="{{ node.page.get_absolute_url }}"
+               {% if current_page and node.page.pk == current_page.pk %}aria-current="page"{% endif %}>
                 <i class="bi bi-file-text wiki-nav-leaf-icon" aria-hidden="true"></i>{{ node.page.title }}
             </a>
         {% endif %}

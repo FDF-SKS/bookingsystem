@@ -341,6 +341,20 @@ class AppointmentViewTests(AppointmentTestBase):
         )
         self.assertEqual(response.status_code, 404)
 
+    def test_create_prefills_recipient_from_query_string(self):
+        self.client.force_login(self.alice)
+
+        response = self.client.get(
+            reverse('organization_VolunteerAppointment_create'),
+            {'recipient': f'person:{self.bob.pk}'},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.context['form']['recipient'].value(),
+            f'person:{self.bob.pk}',
+        )
+
     def test_dashboard_shows_team_appointment_for_team_member(self):
         self.client.force_login(self.carol)
         response = self.client.get(reverse("index"))

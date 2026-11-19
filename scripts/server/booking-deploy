@@ -40,6 +40,12 @@ docker compose -f "$COMPOSE_FILE" exec -T web python manage.py migrate --noinput
 log "Indsamler statiske filer..."
 docker compose -f "$COMPOSE_FILE" exec -T web python manage.py collectstatic --noinput
 
+# Guiderne i src/Wiki/guides er kildekoden til wikien. --update gør, at nye og
+# rettede guider bliver synlige ved hvert deploy. Sider, der er oprettet i
+# wiki-editoren og ikke indgår i guidelisten, røres ikke.
+log "Opdaterer wiki-guides..."
+docker compose -f "$COMPOSE_FILE" exec -T web python manage.py seed_wiki_guides --update
+
 log "Rydder ubrugte images..."
 docker image prune -f
 
