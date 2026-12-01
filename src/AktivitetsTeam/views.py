@@ -35,7 +35,7 @@ class AktivitetsTeamItemListView(ItemGalleryContextMixin, LoginRequiredMixin, ge
     item_list_book_url_name = "AktivitetsTeam_AktivitetsTeamBooking_create_with_item"
     item_list_book_label = "Book mig!"
     item_list_book_icon = ""
-    item_list_book_button_class = "btn-secondary"
+    item_list_book_button_class = "btn-primary"
     item_list_show_detail = True
     item_list_detail_label = "Se mere"
     item_list_icon = "bi-image"
