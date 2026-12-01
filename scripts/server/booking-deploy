@@ -16,6 +16,15 @@ COMPOSE_FILE="${COMPOSE_FILE:-docker-compose.yaml}"
 
 log() { printf '[booking-deploy] %s\n' "$*"; }
 
+show_db_diagnostics() {
+    log "Status for services:"
+    docker compose -f "$COMPOSE_FILE" ps -a || true
+    if docker compose -f "$COMPOSE_FILE" config --services 2>/dev/null | grep -qx db; then
+        log "Seneste log fra db:"
+        docker compose -f "$COMPOSE_FILE" logs --tail=100 db || true
+    fi
+}
+
 if [ ! -d "$APP_DIR" ]; then
     log "FEJL: $APP_DIR findes ikke"
     exit 1
@@ -32,7 +41,21 @@ log "Henter nyt image fra Docker Hub..."
 docker compose -f "$COMPOSE_FILE" pull web
 
 log "Genstarter services..."
-docker compose -f "$COMPOSE_FILE" up -d
+# --wait venter på healthchecks, så web ikke starter (og migrerer) før db svarer.
+# Timeout er høj nok til en kold genstart af Postgres på en lille server.
+if ! docker compose -f "$COMPOSE_FILE" up -d --wait --wait-timeout 180; then
+    log "FEJL: services startede ikke korrekt."
+    show_db_diagnostics
+    exit 1
+fi
+
+if docker compose -f "$COMPOSE_FILE" config --services 2>/dev/null | grep -qx db; then
+    if [ -z "$(docker compose -f "$COMPOSE_FILE" ps -q db)" ]; then
+        log "FEJL: db-containeren kører ikke, så web ikke kan slå databasen op."
+        show_db_diagnostics
+        exit 1
+    fi
+fi
 
 log "Kører database-migreringer..."
 docker compose -f "$COMPOSE_FILE" exec -T web python manage.py migrate --noinput
